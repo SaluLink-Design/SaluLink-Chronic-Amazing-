@@ -1,0 +1,671 @@
+{% extends "base.html" %}
+
+{% block title %}Evidence Upload - SaluLink Chronic Treatment App{% endblock %}
+
+{% block content %}
+<div class="evidence-upload-container">
+    <!-- Progress Steps -->
+    <div class="progress-steps">
+        <div class="step completed">
+            <div class="step-number">1</div>
+            <span>Assessment</span>
+        </div>
+        <div class="step completed">
+            <div class="step-number">2</div>
+            <span>ICD Codes</span>
+        </div>
+        <div class="step completed">
+            <div class="step-number">3</div>
+            <span>Treatment</span>
+        </div>
+        <div class="step active">
+            <div class="step-number">4</div>
+            <span>Evidence</span>
+        </div>
+        <div class="step">
+            <div class="step-number">5</div>
+            <span>Medicines</span>
+        </div>
+        <div class="step">
+            <div class="step-number">6</div>
+            <span>Summary</span>
+        </div>
+    </div>
+
+    <!-- Case Summary -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <i class="fas fa-clipboard-list me-2"></i>
+                    Case Summary
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6>Selected Treatments:</h6>
+                            <ul class="list-unstyled">
+                                {% for treatment in case.selected_treatments %}
+                                <li>
+                                    <span class="badge bg-info me-2">{{ treatment.type }}</span>
+                                    {{ treatment.name }}
+                                    <small class="text-muted">({{ treatment.code }})</small>
+                                </li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                        <div class="col-md-6">
+                            <h6>Evidence Required:</h6>
+                            <p class="text-muted">
+                                Upload supporting documents, test results, or clinical notes for each selected treatment.
+                                This ensures compliance and audit readiness.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Evidence Upload Interface -->
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header">
+                    <i class="fas fa-upload me-2"></i>
+                    Evidence Upload
+                </div>
+                <div class="card-body">
+                    <p class="text-muted mb-4">
+                        Upload supporting evidence for the selected treatments. You can upload images, PDFs, 
+                        or typed notes showing results or follow-up findings.
+                    </p>
+                    
+                    <!-- File Upload Area -->
+                    <div class="file-upload-area" id="file-upload-area">
+                        <div class="upload-icon">
+                            <i class="fas fa-cloud-upload-alt"></i>
+                        </div>
+                        <div class="upload-text">
+                            <strong>Click to upload</strong> or drag and drop files here
+                        </div>
+                        <div class="upload-hint">
+                            Supported formats: PDF, DOC, DOCX, PNG, JPG, JPEG, TXT
+                        </div>
+                        <div class="upload-hint">
+                            Maximum file size: 16MB
+                        </div>
+                    </div>
+                    
+                    <!-- Uploaded Files List -->
+                    <div class="uploaded-files-section mt-4">
+                        <h6>Uploaded Evidence:</h6>
+                        <div id="uploaded-files" class="uploaded-files-list">
+                            <!-- Uploaded files will appear here -->
+                        </div>
+                    </div>
+                    
+                    <!-- Manual Notes -->
+                    <div class="manual-notes-section mt-4">
+                        <h6>Additional Notes:</h6>
+                        <textarea 
+                            id="additional-notes" 
+                            class="form-control" 
+                            rows="4" 
+                            placeholder="Add any additional clinical notes, observations, or comments about the evidence..."
+                        ></textarea>
+                    </div>
+                    
+                    <div class="text-center mt-4">
+                        <button type="button" id="continue-btn" class="btn btn-primary btn-lg" onclick="continueToMedicines()">
+                            <i class="fas fa-arrow-right me-2"></i>
+                            Continue to Medicine Selection
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-lg-4">
+            <!-- Upload Guidelines -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <i class="fas fa-info-circle me-2"></i>
+                    Upload Guidelines
+                </div>
+                <div class="card-body">
+                    <h6>Accepted File Types:</h6>
+                    <ul class="small text-muted">
+                        <li><i class="fas fa-file-pdf text-danger me-2"></i>PDF documents</li>
+                        <li><i class="fas fa-file-word text-primary me-2"></i>Word documents (.doc, .docx)</li>
+                        <li><i class="fas fa-file-image text-success me-2"></i>Images (.png, .jpg, .jpeg)</li>
+                        <li><i class="fas fa-file-alt text-info me-2"></i>Text files (.txt)</li>
+                    </ul>
+                    
+                    <h6 class="mt-3">Best Practices:</h6>
+                    <ul class="small text-muted">
+                        <li>Use clear, readable file names</li>
+                        <li>Ensure images are high quality</li>
+                        <li>Include relevant dates in filenames</li>
+                        <li>Upload files in chronological order</li>
+                    </ul>
+                    
+                    <div class="alert alert-warning small mt-3">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        <strong>Important:</strong> All uploaded evidence will be included in the final claim summary 
+                        for compliance and audit purposes.
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Treatment Evidence Mapping -->
+            <div class="card">
+                <div class="card-header">
+                    <i class="fas fa-link me-2"></i>
+                    Evidence Mapping
+                </div>
+                <div class="card-body">
+                    <h6>Link Evidence to Treatments:</h6>
+                    <p class="small text-muted mb-3">
+                        For each uploaded file, specify which treatment it supports:
+                    </p>
+                    
+                    <div id="evidence-mapping">
+                        <!-- Evidence mapping will be populated here -->
+                    </div>
+                    
+                    <div class="alert alert-info small mt-3">
+                        <i class="fas fa-lightbulb me-2"></i>
+                        <strong>Tip:</strong> You can upload multiple files for the same treatment 
+                        to provide comprehensive evidence.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_head %}
+<style>
+.evidence-upload-container {
+    max-width: 1200px;
+    margin: 0 auto;
+}
+
+.file-upload-area {
+    border: 2px dashed var(--border-color);
+    border-radius: 12px;
+    padding: 60px 40px;
+    text-align: center;
+    background-color: #F7F9FB;
+    transition: all 0.3s ease;
+    cursor: pointer;
+    position: relative;
+}
+
+.file-upload-area:hover {
+    border-color: var(--primary-color);
+    background-color: rgba(151, 119, 192, 0.05);
+    transform: translateY(-2px);
+}
+
+.file-upload-area.dragover {
+    border-color: var(--primary-color);
+    background-color: rgba(151, 119, 192, 0.1);
+    transform: scale(1.02);
+}
+
+.upload-icon {
+    font-size: 64px;
+    color: var(--text-light);
+    margin-bottom: 20px;
+}
+
+.upload-text {
+    font-size: 18px;
+    color: var(--text-dark);
+    margin-bottom: 12px;
+    font-weight: 500;
+}
+
+.upload-hint {
+    font-size: 14px;
+    color: var(--text-light);
+    margin-bottom: 8px;
+}
+
+.uploaded-files-section {
+    border-top: 1px solid var(--border-color);
+    padding-top: 20px;
+}
+
+.uploaded-files-list {
+    min-height: 100px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 16px;
+    background-color: #F7F9FB;
+}
+
+.uploaded-file-item {
+    background: white;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 12px 16px;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    transition: all 0.3s ease;
+}
+
+.uploaded-file-item:hover {
+    border-color: var(--primary-color);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.file-info {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.file-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 14px;
+}
+
+.file-icon.pdf { background-color: #dc3545; }
+.file-icon.doc { background-color: #007bff; }
+.file-icon.image { background-color: #28a745; }
+.file-icon.text { background-color: #6c757d; }
+
+.file-details {
+    flex: 1;
+}
+
+.file-name {
+    font-weight: 500;
+    color: var(--text-dark);
+    margin-bottom: 2px;
+}
+
+.file-size {
+    font-size: 12px;
+    color: var(--text-light);
+}
+
+.file-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.btn-sm {
+    padding: 4px 8px;
+    font-size: 12px;
+}
+
+.manual-notes-section {
+    border-top: 1px solid var(--border-color);
+    padding-top: 20px;
+}
+
+.evidence-mapping-item {
+    background: white;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    padding: 12px;
+    margin-bottom: 8px;
+}
+
+.mapping-file {
+    font-weight: 500;
+    color: var(--text-dark);
+    margin-bottom: 8px;
+}
+
+.mapping-treatments {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.treatment-tag {
+    background-color: rgba(151, 119, 192, 0.1);
+    border: 1px solid var(--primary-color);
+    border-radius: 4px;
+    padding: 4px 8px;
+    font-size: 12px;
+    color: var(--primary-color);
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.treatment-tag:hover {
+    background-color: var(--primary-color);
+    color: white;
+}
+
+.treatment-tag.selected {
+    background-color: var(--primary-color);
+    color: white;
+}
+
+/* Animation */
+.uploaded-file-item {
+    animation: slideInUp 0.3s ease-out;
+}
+
+@keyframes slideInUp {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .file-upload-area {
+        padding: 40px 20px;
+    }
+    
+    .upload-icon {
+        font-size: 48px;
+    }
+    
+    .upload-text {
+        font-size: 16px;
+    }
+    
+    .uploaded-file-item {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+    }
+    
+    .file-actions {
+        align-self: flex-end;
+    }
+}
+</style>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+let uploadedFiles = [];
+let evidenceMapping = {};
+
+document.addEventListener('DOMContentLoaded', () => {
+    setupFileUpload();
+    updateEvidenceMapping();
+});
+
+function setupFileUpload() {
+    const uploadArea = document.getElementById('file-upload-area');
+    
+    // Drag and drop functionality
+    uploadArea.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        uploadArea.classList.add('dragover');
+    });
+    
+    uploadArea.addEventListener('dragleave', () => {
+        uploadArea.classList.remove('dragover');
+    });
+    
+    uploadArea.addEventListener('drop', (e) => {
+        e.preventDefault();
+        uploadArea.classList.remove('dragover');
+        
+        const files = e.dataTransfer.files;
+        Array.from(files).forEach(file => {
+            handleFileUpload(file);
+        });
+    });
+    
+    // Click to upload
+    uploadArea.addEventListener('click', () => {
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.multiple = true;
+        input.accept = '.pdf,.doc,.docx,.png,.jpg,.jpeg,.txt';
+        input.onchange = (e) => {
+            Array.from(e.target.files).forEach(file => {
+                handleFileUpload(file);
+            });
+        };
+        input.click();
+    });
+}
+
+async function handleFileUpload(file) {
+    // Validate file
+    if (!validateFile(file)) {
+        return;
+    }
+    
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('treatment_id', 'general');
+    
+    try {
+        const response = await fetch('/api/upload-evidence', {
+            method: 'POST',
+            body: formData
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            const fileInfo = {
+                id: Date.now() + Math.random(),
+                filename: result.filename,
+                originalName: file.name,
+                size: file.size,
+                type: file.type,
+                uploadedAt: new Date().toISOString()
+            };
+            
+            uploadedFiles.push(fileInfo);
+            displayUploadedFile(fileInfo);
+            updateEvidenceMapping();
+            
+            showAlert(`File "${file.name}" uploaded successfully!`, 'success');
+        } else {
+            showAlert(result.error || 'Upload failed', 'danger');
+        }
+    } catch (error) {
+        console.error('Error:', error);
+        showAlert('Upload error occurred', 'danger');
+    }
+}
+
+function validateFile(file) {
+    const allowedTypes = [
+        'application/pdf',
+        'application/msword',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        'image/png',
+        'image/jpeg',
+        'image/jpg',
+        'text/plain'
+    ];
+    
+    const maxSize = 16 * 1024 * 1024; // 16MB
+    
+    if (!allowedTypes.includes(file.type)) {
+        showAlert('Invalid file type. Please upload PDF, DOC, DOCX, PNG, JPG, or TXT files.', 'warning');
+        return false;
+    }
+    
+    if (file.size > maxSize) {
+        showAlert('File size too large. Maximum size is 16MB.', 'warning');
+        return false;
+    }
+    
+    return true;
+}
+
+function displayUploadedFile(fileInfo) {
+    const container = document.getElementById('uploaded-files');
+    
+    const fileItem = document.createElement('div');
+    fileItem.className = 'uploaded-file-item';
+    fileItem.dataset.fileId = fileInfo.id;
+    
+    const fileIcon = getFileIcon(fileInfo.type);
+    const fileSize = formatFileSize(fileInfo.size);
+    
+    fileItem.innerHTML = `
+        <div class="file-info">
+            <div class="file-icon ${fileIcon.class}">
+                <i class="${fileIcon.icon}"></i>
+            </div>
+            <div class="file-details">
+                <div class="file-name">${fileInfo.originalName}</div>
+                <div class="file-size">${fileSize}</div>
+            </div>
+        </div>
+        <div class="file-actions">
+            <button class="btn btn-sm btn-outline-primary" onclick="mapFileToTreatments('${fileInfo.id}')">
+                <i class="fas fa-link me-1"></i>Map
+            </button>
+            <button class="btn btn-sm btn-outline-danger" onclick="removeFile('${fileInfo.id}')">
+                <i class="fas fa-trash"></i>
+            </button>
+        </div>
+    `;
+    
+    container.appendChild(fileItem);
+}
+
+function getFileIcon(fileType) {
+    if (fileType.includes('pdf')) {
+        return { class: 'pdf', icon: 'fas fa-file-pdf' };
+    } else if (fileType.includes('word') || fileType.includes('document')) {
+        return { class: 'doc', icon: 'fas fa-file-word' };
+    } else if (fileType.includes('image')) {
+        return { class: 'image', icon: 'fas fa-file-image' };
+    } else {
+        return { class: 'text', icon: 'fas fa-file-alt' };
+    }
+}
+
+function formatFileSize(bytes) {
+    if (bytes === 0) return '0 Bytes';
+    const k = 1024;
+    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+}
+
+function removeFile(fileId) {
+    uploadedFiles = uploadedFiles.filter(file => file.id !== fileId);
+    
+    const fileItem = document.querySelector(`[data-file-id="${fileId}"]`);
+    if (fileItem) {
+        fileItem.remove();
+    }
+    
+    updateEvidenceMapping();
+}
+
+function mapFileToTreatments(fileId) {
+    const file = uploadedFiles.find(f => f.id === fileId);
+    if (!file) return;
+    // Get available treatments from the case
+    const treatments = JSON.parse('{{ case.selected_treatments | tojson | escapejs }}');
+    
+    // Create a simple mapping interface
+    const treatmentNames = treatments.map(t => t.name);
+    const selectedTreatments = evidenceMapping[fileId] || [];
+    
+    // For now, just show an alert with instructions
+    alert(`Map "${file.originalName}" to treatments:\n\n${treatmentNames.join('\n')}\n\nThis feature will be enhanced in the full implementation.`);
+}
+
+function updateEvidenceMapping() {
+    const container = document.getElementById('evidence-mapping');
+    
+    if (uploadedFiles.length === 0) {
+        container.innerHTML = '<p class="text-muted small">No files uploaded yet</p>';
+        return;
+    }
+    
+    let html = '';
+    uploadedFiles.forEach(file => {
+        const mappedTreatments = evidenceMapping[file.id] || [];
+        
+        html += `
+            <div class="evidence-mapping-item">
+                <div class="mapping-file">${file.originalName}</div>
+                <div class="mapping-treatments">
+                    ${mappedTreatments.map(treatment => 
+                        `<span class="treatment-tag selected">${treatment}</span>`
+                    ).join('')}
+                    ${mappedTreatments.length === 0 ? 
+                        '<span class="text-muted small">Click "Map" to link to treatments</span>' : 
+                        ''
+                    }
+                </div>
+            </div>
+        `;
+    });
+    
+    container.innerHTML = html;
+}
+
+function continueToMedicines() {
+    // Save evidence data to session
+    const additionalNotes = document.getElementById('additional-notes').value;
+    
+    // In a real implementation, this would save to the backend
+    console.log('Evidence data:', {
+        files: uploadedFiles,
+        mapping: evidenceMapping,
+        notes: additionalNotes
+    });
+    
+    // Redirect to medicine selection
+    window.location.href = '/medicine-selection';
+}
+
+function showAlert(message, type = 'info') {
+    // Remove existing alerts
+    const existingAlerts = document.querySelectorAll('.alert');
+    existingAlerts.forEach(alert => alert.remove());
+    
+    // Create new alert
+    const alert = document.createElement('div');
+    alert.className = `alert alert-${type} alert-dismissible fade show`;
+    alert.innerHTML = `
+        ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    
+    // Insert at top of main content
+    const mainContent = document.querySelector('.main-content');
+    if (mainContent) {
+        mainContent.insertBefore(alert, mainContent.firstChild);
+    }
+    
+    // Auto-dismiss after 5 seconds
+    setTimeout(() => {
+        if (alert.parentNode) {
+            alert.remove();
+        }
+    }, 5000);
+}
+</script>
+{% endblock %}

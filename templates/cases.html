@@ -1,0 +1,601 @@
+{% extends "base.html" %}
+
+{% block title %}Case Management - SaluLink Chronic Treatment App{% endblock %}
+
+{% block content %}
+<div class="cases-container">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h2><i class="fas fa-folder-open me-2"></i>Case Management</h2>
+                    <p class="text-muted">Manage and review all your chronic treatment cases</p>
+                </div>
+                <div>
+                    <a href="{{ url_for('assessment') }}" class="btn btn-primary">
+                        <i class="fas fa-plus me-2"></i>New Case
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Statistics -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card stat-card">
+                <div class="card-body text-center">
+                    <div class="stat-icon">
+                        <i class="fas fa-file-medical"></i>
+                    </div>
+                    <div class="stat-number">{{ cases|length }}</div>
+                    <div class="stat-label">Total Cases</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card stat-card">
+                <div class="card-body text-center">
+                    <div class="stat-icon">
+                        <i class="fas fa-check-circle text-success"></i>
+                    </div>
+                    <div class="stat-number">{{ cases.values() | selectattr('status', 'equalto', 'completed') | list | length }}</div>
+                    <div class="stat-label">Completed</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card stat-card">
+                <div class="card-body text-center">
+                    <div class="stat-icon">
+                        <i class="fas fa-clock text-warning"></i>
+                    </div>
+                    <div class="stat-number">{{ cases.values() | selectattr('status', 'ne', 'completed') | list | length }}</div>
+                    <div class="stat-label">In Progress</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card stat-card">
+                <div class="card-body text-center">
+                    <div class="stat-icon">
+                        <i class="fas fa-calendar-alt text-info"></i>
+                    </div>
+                    <div class="stat-number">{{ cases.values() | selectattr('created_at', 'defined') | list | length }}</div>
+                    <div class="stat-label">This Month</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters and Search -->
+    <div class="row mb-4">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label class="form-label">Search Cases:</label>
+                                <input type="text" id="search-input" class="form-control" placeholder="Search by patient symptoms, ICD codes, or conditions...">
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="form-group">
+                                <label class="form-label">Status:</label>
+                                <select id="status-filter" class="form-control">
+                                    <option value="">All Status</option>
+                                    <option value="completed">Completed</option>
+                                    <option value="in-progress">In Progress</option>
+                                    <option value="diagnosed">Diagnosed</option>
+                                    <option value="icd_confirmed">ICD Confirmed</option>
+                                    <option value="treatment_confirmed">Treatment Confirmed</option>
+                                    <option value="medicines_confirmed">Medicines Confirmed</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="form-group">
+                                <label class="form-label">Date Range:</label>
+                                <select id="date-filter" class="form-control">
+                                    <option value="">All Time</option>
+                                    <option value="today">Today</option>
+                                    <option value="week">This Week</option>
+                                    <option value="month">This Month</option>
+                                    <option value="year">This Year</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-body">
+                    <h6>Quick Actions:</h6>
+                    <div class="quick-actions">
+                        <button class="btn btn-outline-primary btn-sm" onclick="exportAllCases()">
+                            <i class="fas fa-download me-1"></i>Export All
+                        </button>
+                        <button class="btn btn-outline-secondary btn-sm" onclick="clearFilters()">
+                            <i class="fas fa-filter me-1"></i>Clear Filters
+                        </button>
+                        <button class="btn btn-outline-danger btn-sm" onclick="deleteCompletedCases()">
+                            <i class="fas fa-trash me-1"></i>Clean Up
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cases Grid -->
+    <div class="row">
+        <div class="col-12">
+            <div id="cases-grid" class="cases-grid">
+                {% for case_id, case in cases.items() %}
+                <div class="case-card" data-case-id="{{ case_id }}" data-status="{{ case.status }}" data-date="{{ case.created_at }}">
+                    <div class="case-header">
+                        <div class="case-title">Case {{ case_id[:8] }}</div>
+                        <div class="case-date">{{ case.created_at }}</div>
+                    </div>
+                    <div class="case-body">
+                        <div class="case-status">
+                            <span class="badge 
+                                {% if case.status == 'completed' %}bg-success
+                                {% elif case.status in ['diagnosed', 'icd_confirmed', 'treatment_confirmed', 'medicines_confirmed'] %}bg-warning
+                                {% else %}bg-secondary{% endif %}">
+                                {{ case.status.replace('_', ' ').title() }}
+                            </span>
+                        </div>
+                        
+                        <div class="case-summary">
+                            <h6>Symptoms:</h6>
+                            <p class="text-muted">{{ case.symptoms[:100] }}{% if case.symptoms|length > 100 %}...{% endif %}</p>
+                        </div>
+                        
+                        {% if case.diagnoses %}
+                        <div class="case-diagnoses">
+                            <h6>Conditions:</h6>
+                            <div class="diagnoses-list">
+                                {% for diagnosis in case.diagnoses[:3] %}
+                                <span class="badge bg-primary me-1 mb-1">{{ diagnosis.condition }}</span>
+                                {% endfor %}
+                                {% if case.diagnoses|length > 3 %}
+                                <span class="badge bg-secondary">+{{ case.diagnoses|length - 3 }} more</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endif %}
+                        
+                        {% if case.selected_icd_codes %}
+                        <div class="case-icd">
+                            <h6>ICD Codes:</h6>
+                            <div class="icd-list">
+                                {% for icd in case.selected_icd_codes[:2] %}
+                                <span class="badge bg-info me-1 mb-1">{{ icd.code }}</span>
+                                {% endfor %}
+                                {% if case.selected_icd_codes|length > 2 %}
+                                <span class="badge bg-secondary">+{{ case.selected_icd_codes|length - 2 }} more</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endif %}
+                        
+                        <div class="case-actions">
+                            <a href="{{ url_for('view_case', case_id=case_id) }}" class="btn btn-primary btn-sm">
+                                <i class="fas fa-eye me-1"></i>View
+                            </a>
+                            <button class="btn btn-outline-primary btn-sm" onclick="exportCase('{{ case_id }}')">
+                                <i class="fas fa-download me-1"></i>Export
+                            </button>
+                            <button class="btn btn-outline-danger btn-sm" onclick="deleteCase('{{ case_id }}')">
+                                <i class="fas fa-trash me-1"></i>Delete
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+                
+                {% if not cases %}
+                <div class="col-12">
+                    <div class="empty-state">
+                        <div class="empty-icon">
+                            <i class="fas fa-folder-open"></i>
+                        </div>
+                        <h4>No Cases Found</h4>
+                        <p class="text-muted">You haven't created any cases yet. Start by creating a new case.</p>
+                        <a href="{{ url_for('assessment') }}" class="btn btn-primary">
+                            <i class="fas fa-plus me-2"></i>Create Your First Case
+                        </a>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_head %}
+<style>
+.cases-container {
+    max-width: 1400px;
+    margin: 0 auto;
+}
+
+.stat-card {
+    border: none;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    transition: transform 0.3s ease;
+}
+
+.stat-card:hover {
+    transform: translateY(-4px);
+}
+
+.stat-icon {
+    font-size: 32px;
+    margin-bottom: 12px;
+}
+
+.stat-number {
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--text-dark);
+    margin-bottom: 4px;
+}
+
+.stat-label {
+    font-size: 14px;
+    color: var(--text-light);
+    font-weight: 500;
+}
+
+.quick-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.cases-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+    gap: 20px;
+}
+
+.case-card {
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    border: 1px solid var(--border-color);
+    overflow: hidden;
+    transition: all 0.3s ease;
+}
+
+.case-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+}
+
+.case-header {
+    background: linear-gradient(135deg, var(--primary-color), var(--accent-color));
+    color: white;
+    padding: 16px;
+}
+
+.case-title {
+    font-weight: 600;
+    margin-bottom: 4px;
+    font-size: 16px;
+}
+
+.case-date {
+    font-size: 12px;
+    opacity: 0.8;
+}
+
+.case-body {
+    padding: 20px;
+}
+
+.case-status {
+    margin-bottom: 16px;
+}
+
+.case-summary {
+    margin-bottom: 16px;
+}
+
+.case-summary h6,
+.case-diagnoses h6,
+.case-icd h6 {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-dark);
+    margin-bottom: 8px;
+}
+
+.case-summary p {
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+.diagnoses-list,
+.icd-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.case-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border-color);
+}
+
+.case-actions .btn {
+    flex: 1;
+    font-size: 12px;
+}
+
+.empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.empty-icon {
+    font-size: 64px;
+    color: var(--text-light);
+    margin-bottom: 20px;
+}
+
+.empty-state h4 {
+    color: var(--text-dark);
+    margin-bottom: 12px;
+}
+
+.empty-state p {
+    margin-bottom: 24px;
+}
+
+/* Filter animations */
+.case-card.filtered-out {
+    display: none;
+}
+
+.case-card.filtered-in {
+    animation: fadeInUp 0.3s ease-out;
+}
+
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .cases-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .case-actions {
+        flex-direction: column;
+    }
+    
+    .quick-actions {
+        flex-direction: row;
+        flex-wrap: wrap;
+    }
+    
+    .stat-card {
+        margin-bottom: 16px;
+    }
+}
+</style>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    setupFilters();
+    setupSearch();
+});
+
+function setupFilters() {
+    const statusFilter = document.getElementById('status-filter');
+    const dateFilter = document.getElementById('date-filter');
+    
+    statusFilter.addEventListener('change', filterCases);
+    dateFilter.addEventListener('change', filterCases);
+}
+
+function setupSearch() {
+    const searchInput = document.getElementById('search-input');
+    
+    searchInput.addEventListener('input', debounce(filterCases, 300));
+}
+
+function filterCases() {
+    const searchTerm = document.getElementById('search-input').value.toLowerCase();
+    const statusFilter = document.getElementById('status-filter').value;
+    const dateFilter = document.getElementById('date-filter').value;
+    
+    const caseCards = document.querySelectorAll('.case-card');
+    
+    caseCards.forEach(card => {
+        let show = true;
+        
+        // Search filter
+        if (searchTerm) {
+            const cardText = card.textContent.toLowerCase();
+            if (!cardText.includes(searchTerm)) {
+                show = false;
+            }
+        }
+        
+        // Status filter
+        if (statusFilter) {
+            const cardStatus = card.dataset.status;
+            if (cardStatus !== statusFilter) {
+                show = false;
+            }
+        }
+        
+        // Date filter
+        if (dateFilter) {
+            const cardDate = new Date(card.dataset.date);
+            const now = new Date();
+            
+            switch (dateFilter) {
+                case 'today':
+                    if (cardDate.toDateString() !== now.toDateString()) {
+                        show = false;
+                    }
+                    break;
+                case 'week':
+                    const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+                    if (cardDate < weekAgo) {
+                        show = false;
+                    }
+                    break;
+                case 'month':
+                    const monthAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+                    if (cardDate < monthAgo) {
+                        show = false;
+                    }
+                    break;
+                case 'year':
+                    const yearAgo = new Date(now.getTime() - 365 * 24 * 60 * 60 * 1000);
+                    if (cardDate < yearAgo) {
+                        show = false;
+                    }
+                    break;
+            }
+        }
+        
+        // Show/hide card
+        if (show) {
+            card.classList.remove('filtered-out');
+            card.classList.add('filtered-in');
+            card.style.display = 'block';
+        } else {
+            card.classList.add('filtered-out');
+            card.classList.remove('filtered-in');
+            card.style.display = 'none';
+        }
+    });
+}
+
+function clearFilters() {
+    document.getElementById('search-input').value = '';
+    document.getElementById('status-filter').value = '';
+    document.getElementById('date-filter').value = '';
+    filterCases();
+}
+
+function debounce(func, wait) {
+    let timeout;
+    return function executedFunction(...args) {
+        const later = () => {
+            clearTimeout(timeout);
+            func(...args);
+        };
+        clearTimeout(timeout);
+        timeout = setTimeout(later, wait);
+    };
+}
+
+async function exportCase(caseId) {
+    try {
+        const response = await fetch(`/api/export-pdf/${caseId}`);
+        const result = await response.json();
+        
+        if (result.success) {
+            showAlert('Case export initiated!', 'success');
+        } else {
+            showAlert(result.error || 'Export failed', 'danger');
+        }
+    } catch (error) {
+        console.error('Error:', error);
+        showAlert('Export error occurred', 'danger');
+    }
+}
+
+async function deleteCase(caseId) {
+    if (!confirm('Are you sure you want to delete this case? This action cannot be undone.')) {
+        return;
+    }
+    
+    try {
+        // In a real implementation, this would call a delete API
+        const caseCard = document.querySelector(`[data-case-id="${caseId}"]`);
+        if (caseCard) {
+            caseCard.remove();
+            showAlert('Case deleted successfully', 'success');
+        }
+    } catch (error) {
+        console.error('Error:', error);
+        showAlert('Delete error occurred', 'danger');
+    }
+}
+
+function exportAllCases() {
+    showAlert('Exporting all cases...', 'info');
+    // In a real implementation, this would trigger a bulk export
+}
+
+function deleteCompletedCases() {
+    if (!confirm('Are you sure you want to delete all completed cases? This action cannot be undone.')) {
+        return;
+    }
+    
+    const completedCards = document.querySelectorAll('.case-card[data-status="completed"]');
+    completedCards.forEach(card => {
+        card.remove();
+    });
+    
+    showAlert(`${completedCards.length} completed cases deleted`, 'success');
+}
+
+function showAlert(message, type = 'info') {
+    // Remove existing alerts
+    const existingAlerts = document.querySelectorAll('.alert');
+    existingAlerts.forEach(alert => alert.remove());
+    
+    // Create new alert
+    const alert = document.createElement('div');
+    alert.className = `alert alert-${type} alert-dismissible fade show`;
+    alert.innerHTML = `
+        ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    
+    // Insert at top of main content
+    const mainContent = document.querySelector('.main-content');
+    if (mainContent) {
+        mainContent.insertBefore(alert, mainContent.firstChild);
+    }
+    
+    // Auto-dismiss after 5 seconds
+    setTimeout(() => {
+        if (alert.parentNode) {
+            alert.remove();
+        }
+    }, 5000);
+}
+</script>
+{% endblock %}

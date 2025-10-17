@@ -1,0 +1,720 @@
+{% extends "base.html" %}
+
+{% block title %}Medicine Selection - SaluLink Chronic Treatment App{% endblock %}
+
+{% block content %}
+<div class="medicine-selection-container">
+    <!-- Progress Steps -->
+    <div class="progress-steps">
+        <div class="step completed">
+            <div class="step-number">1</div>
+            <span>Assessment</span>
+        </div>
+        <div class="step completed">
+            <div class="step-number">2</div>
+            <span>ICD Codes</span>
+        </div>
+        <div class="step completed">
+            <div class="step-number">3</div>
+            <span>Treatment</span>
+        </div>
+        <div class="step completed">
+            <div class="step-number">4</div>
+            <span>Evidence</span>
+        </div>
+        <div class="step active">
+            <div class="step-number">5</div>
+            <span>Medicines</span>
+        </div>
+        <div class="step">
+            <div class="step-number">6</div>
+            <span>Summary</span>
+        </div>
+    </div>
+
+    <!-- Case Summary -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <i class="fas fa-clipboard-list me-2"></i>
+                    Case Summary
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-4">
+                            <h6>Selected ICD Codes:</h6>
+                            <ul class="list-unstyled">
+                                {% for icd in case.selected_icd_codes %}
+                                <li>
+                                    <span class="badge bg-primary me-2">{{ icd.code }}</span>
+                                    {{ icd.description }}
+                                </li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                        <div class="col-md-4">
+                            <h6>Selected Treatments:</h6>
+                            <ul class="list-unstyled">
+                                {% for treatment in case.selected_treatments %}
+                                <li>
+                                    <span class="badge bg-info me-2">{{ treatment.type }}</span>
+                                    {{ treatment.name }}
+                                </li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                        <div class="col-md-4">
+                            <h6>Evidence Uploaded:</h6>
+                            <p class="text-muted">
+                                <i class="fas fa-check-circle text-success me-2"></i>
+                                Supporting documents uploaded and mapped to treatments
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Medicine Selection -->
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header">
+                    <i class="fas fa-pills me-2"></i>
+                    Medicine Selection
+                </div>
+                <div class="card-body">
+                    <p class="text-muted mb-4">
+                        Select appropriate medicines for the confirmed conditions. Coverage details and 
+                        plan-specific benefits are displayed for each medicine.
+                    </p>
+                    
+                    <form id="medicine-form">
+                        {% for condition_name, medicines in medicine_coverage.items() %}
+                        <div class="condition-medicine-group mb-5">
+                            <h4 class="condition-title">
+                                <i class="fas fa-heartbeat text-danger me-2"></i>
+                                {{ condition_name }}
+                            </h4>
+                            
+                            <div class="medicines-list">
+                                {% for medicine in medicines %}
+                                <div class="medicine-item" 
+                                     data-active-ingredient="{{ medicine.active_ingredient }}"
+                                     data-medicine-class="{{ medicine.medicine_class }}"
+                                     data-cda-core="{{ medicine.cda_core_priority_saver }}"
+                                     data-cda-executive="{{ medicine.cda_executive_comprehensive }}"
+                                     data-excluded-plans="{{ medicine.excluded_plans | join(',') }}">
+                                    
+                                    <div class="medicine-header">
+                                        <div class="form-check">
+                                            <input 
+                                                class="form-check-input medicine-checkbox" 
+                                                type="checkbox" 
+                                                value="{{ medicine.name }}" 
+                                                id="med-{{ loop.index }}-{{ loop.parent.loop.index }}"
+                                                data-name="{{ medicine.name }}"
+                                                data-strength="{{ medicine.strength }}"
+                                                data-active-ingredient="{{ medicine.active_ingredient }}"
+                                                data-medicine-class="{{ medicine.medicine_class }}"
+                                                data-cda-core="{{ medicine.cda_core_priority_saver }}"
+                                                data-cda-executive="{{ medicine.cda_executive_comprehensive }}"
+                                                data-excluded-plans="{{ medicine.excluded_plans | join(',') }}"
+                                            >
+                                            <label class="form-check-label w-100" for="med-{{ loop.index }}-{{ loop.parent.loop.index }}">
+                                                <div class="medicine-name">{{ medicine.name }}</div>
+                                                <div class="medicine-strength">{{ medicine.strength }}</div>
+                                            </label>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="medicine-details">
+                                        <div class="medicine-detail">
+                                            <span class="medicine-detail-label">Active Ingredient:</span>
+                                            <span class="medicine-detail-value">{{ medicine.active_ingredient }}</span>
+                                        </div>
+                                        <div class="medicine-detail">
+                                            <span class="medicine-detail-label">Medicine Class:</span>
+                                            <span class="medicine-detail-value">{{ medicine.medicine_class }}</span>
+                                        </div>
+                                        <div class="medicine-detail">
+                                            <span class="medicine-detail-label">CDA (Core/Priority/Saver):</span>
+                                            <span class="medicine-detail-value">R{{ "%.2f"|format(medicine.cda_core_priority_saver) }}</span>
+                                        </div>
+                                        <div class="medicine-detail">
+                                            <span class="medicine-detail-label">CDA (Executive/Comprehensive):</span>
+                                            <span class="medicine-detail-value">R{{ "%.2f"|format(medicine.cda_executive_comprehensive) }}</span>
+                                        </div>
+                                    </div>
+                                    
+                                    {% if medicine.excluded_plans %}
+                                    <div class="medicine-exclusions">
+                                        <div class="exclusion-badge">
+                                            <i class="fas fa-exclamation-triangle me-2"></i>
+                                            Excluded from: {{ medicine.excluded_plans | join(', ') }}
+                                        </div>
+                                        
+                                        <div class="motivation-section mt-3" style="display: none;">
+                                            <label class="form-label small">
+                                                <i class="fas fa-file-medical me-2"></i>
+                                                Motivation Letter Required:
+                                            </label>
+                                            <textarea 
+                                                class="form-control form-control-sm" 
+                                                rows="3" 
+                                                placeholder="Provide medical justification for prescribing this excluded medicine..."
+                                                data-medicine="{{ medicine.name }}"
+                                            ></textarea>
+                                        </div>
+                                    </div>
+                                    {% else %}
+                                    <div class="medicine-coverage">
+                                        <span class="coverage-badge included">
+                                            <i class="fas fa-check-circle me-1"></i>
+                                            Covered by all plans
+                                        </span>
+                                    </div>
+                                    {% endif %}
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        {% endfor %}
+                        
+                        <div class="text-center mt-4">
+                            <button type="submit" id="confirm-medicines-btn" class="btn btn-primary btn-lg" data-action="confirm-medicines">
+                                <i class="fas fa-check me-2"></i>
+                                Confirm Medicine Selection
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-lg-4">
+            <!-- Selection Summary -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <i class="fas fa-list-check me-2"></i>
+                    Selection Summary
+                </div>
+                <div class="card-body">
+                    <div id="medicine-summary">
+                        <p class="text-muted">No medicines selected yet</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Coverage Information -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <i class="fas fa-info-circle me-2"></i>
+                    Coverage Information
+                </div>
+                <div class="card-body">
+                    <h6>Plan Types:</h6>
+                    <ul class="small text-muted">
+                        <li><strong>Core/Priority/Saver:</strong> Basic coverage plans</li>
+                        <li><strong>Executive/Comprehensive:</strong> Premium coverage plans</li>
+                        <li><strong>KeyCare:</strong> Limited coverage plan</li>
+                    </ul>
+                    
+                    <h6 class="mt-3">CDA (Chronic Drug Amount):</h6>
+                    <p class="small text-muted">
+                        Monthly allowance for chronic medicines. Amounts vary by plan type 
+                        and medicine class.
+                    </p>
+                    
+                    <div class="alert alert-warning small mt-3">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        <strong>Note:</strong> Excluded medicines require motivation letters 
+                        explaining medical necessity.
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Cost Calculator -->
+            <div class="card">
+                <div class="card-header">
+                    <i class="fas fa-calculator me-2"></i>
+                    Cost Calculator
+                </div>
+                <div class="card-body">
+                    <div class="cost-summary">
+                        <div class="cost-item">
+                            <span class="cost-label">Selected Medicines:</span>
+                            <span class="cost-value" id="selected-count">0</span>
+                        </div>
+                        <div class="cost-item">
+                            <span class="cost-label">Estimated Monthly Cost:</span>
+                            <span class="cost-value" id="monthly-cost">R0.00</span>
+                        </div>
+                        <div class="cost-item">
+                            <span class="cost-label">Annual Cost:</span>
+                            <span class="cost-value" id="annual-cost">R0.00</span>
+                        </div>
+                    </div>
+                    
+                    <div class="plan-selector mt-3">
+                        <label class="form-label small">Calculate for:</label>
+                        <select class="form-select form-select-sm" id="plan-selector">
+                            <option value="core">Core/Priority/Saver Plans</option>
+                            <option value="executive">Executive/Comprehensive Plans</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_head %}
+<style>
+.medicine-selection-container {
+    max-width: 1200px;
+    margin: 0 auto;
+}
+
+.condition-medicine-group {
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 24px;
+    background-color: #F7F9FB;
+}
+
+.condition-title {
+    color: var(--text-dark);
+    margin-bottom: 24px;
+    display: flex;
+    align-items: center;
+    font-size: 20px;
+    font-weight: 600;
+}
+
+.medicines-list {
+    display: grid;
+    gap: 16px;
+}
+
+.medicine-item {
+    background: white;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 20px;
+    transition: all 0.3s ease;
+    cursor: pointer;
+}
+
+.medicine-item:hover {
+    border-color: var(--primary-color);
+    background-color: rgba(151, 119, 192, 0.05);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+}
+
+.medicine-item.selected {
+    border-color: var(--primary-color);
+    background-color: rgba(151, 119, 192, 0.1);
+    box-shadow: 0 0 0 2px rgba(151, 119, 192, 0.2);
+}
+
+.medicine-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.medicine-name {
+    font-weight: 600;
+    color: var(--text-dark);
+    font-size: 16px;
+    margin-bottom: 4px;
+}
+
+.medicine-strength {
+    font-size: 14px;
+    color: var(--text-light);
+}
+
+.medicine-details {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    font-size: 14px;
+    margin-bottom: 16px;
+}
+
+.medicine-detail {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.medicine-detail:last-child {
+    border-bottom: none;
+}
+
+.medicine-detail-label {
+    color: var(--text-light);
+    font-weight: 500;
+}
+
+.medicine-detail-value {
+    font-weight: 600;
+    color: var(--text-dark);
+}
+
+.medicine-exclusions {
+    background-color: rgba(255, 193, 7, 0.1);
+    border: 1px solid var(--warning-color);
+    border-radius: 6px;
+    padding: 12px;
+    margin-top: 12px;
+}
+
+.exclusion-badge {
+    color: var(--warning-color);
+    font-weight: 500;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+}
+
+.motivation-section {
+    margin-top: 12px;
+}
+
+.motivation-section.show {
+    display: block !important;
+}
+
+.medicine-coverage {
+    margin-top: 12px;
+}
+
+.coverage-badge {
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+}
+
+.coverage-badge.included {
+    background-color: rgba(40, 167, 69, 0.1);
+    color: var(--success-color);
+}
+
+.coverage-badge.excluded {
+    background-color: rgba(220, 53, 69, 0.1);
+    color: var(--danger-color);
+}
+
+.cost-summary {
+    border-top: 1px solid var(--border-color);
+    padding-top: 16px;
+}
+
+.cost-item {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.cost-item:last-child {
+    border-bottom: none;
+}
+
+.cost-label {
+    color: var(--text-light);
+    font-size: 14px;
+}
+
+.cost-value {
+    font-weight: 600;
+    color: var(--text-dark);
+}
+
+.plan-selector {
+    margin-top: 12px;
+}
+
+/* Animation */
+.medicine-item {
+    animation: slideInUp 0.3s ease-out;
+}
+
+@keyframes slideInUp {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .condition-medicine-group {
+        padding: 16px;
+    }
+    
+    .condition-title {
+        font-size: 18px;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+    }
+    
+    .medicine-item {
+        padding: 16px;
+    }
+    
+    .medicine-details {
+        grid-template-columns: 1fr;
+    }
+    
+    .medicine-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+    }
+}
+</style>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+let selectedMedicines = [];
+let totalCost = 0;
+
+document.addEventListener('DOMContentLoaded', () => {
+    const checkboxes = document.querySelectorAll('.medicine-checkbox');
+    const form = document.getElementById('medicine-form');
+    const planSelector = document.getElementById('plan-selector');
+    
+    // Handle checkbox changes
+    checkboxes.forEach(checkbox => {
+        checkbox.addEventListener('change', updateMedicineSelection);
+    });
+    
+    // Handle plan selector changes
+    planSelector.addEventListener('change', updateCostCalculation);
+    
+    // Handle form submission
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        
+        const selectedCheckboxes = Array.from(document.querySelectorAll('.medicine-checkbox:checked'));
+        
+        if (selectedCheckboxes.length === 0) {
+            alert('Please select at least one medicine');
+            return;
+        }
+        
+        // Check for excluded medicines without motivation
+        const excludedMedicines = selectedCheckboxes.filter(cb => {
+            const excludedPlans = cb.dataset.excludedPlans;
+            return excludedPlans && excludedPlans.length > 0;
+        });
+        
+        const missingMotivations = excludedMedicines.filter(cb => {
+            const medicineName = cb.dataset.name;
+            const motivationTextarea = document.querySelector(`textarea[data-medicine="${medicineName}"]`);
+            return !motivationTextarea || !motivationTextarea.value.trim();
+        });
+        
+        if (missingMotivations.length > 0) {
+            alert('Please provide motivation letters for excluded medicines');
+            return;
+        }
+        
+        const confirmBtn = document.getElementById('confirm-medicines-btn');
+        const originalText = confirmBtn.innerHTML;
+        confirmBtn.innerHTML = '<span class="loading-spinner"></span> Confirming...';
+        confirmBtn.disabled = true;
+        
+        try {
+            const medicines = selectedCheckboxes.map(checkbox => ({
+                name: checkbox.dataset.name,
+                strength: checkbox.dataset.strength,
+                activeIngredient: checkbox.dataset.activeIngredient,
+                medicineClass: checkbox.dataset.medicineClass,
+                cdaCore: checkbox.dataset.cdaCore,
+                cdaExecutive: checkbox.dataset.cdaExecutive,
+                excludedPlans: checkbox.dataset.excludedPlans ? checkbox.dataset.excludedPlans.split(',') : []
+            }));
+            
+            // Collect motivations
+            const motivations = {};
+            excludedMedicines.forEach(checkbox => {
+                const medicineName = checkbox.dataset.name;
+                const motivationTextarea = document.querySelector(`textarea[data-medicine="${medicineName}"]`);
+                if (motivationTextarea && motivationTextarea.value.trim()) {
+                    motivations[medicineName] = motivationTextarea.value.trim();
+                }
+            });
+            
+            const response = await fetch('/api/confirm-medicines', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ 
+                    medicines: medicines,
+                    motivations: motivations
+                })
+            });
+            
+            const result = await response.json();
+            
+            if (result.success) {
+                // Show success message
+                const alertDiv = document.createElement('div');
+                alertDiv.className = 'alert alert-success alert-dismissible fade show';
+                alertDiv.innerHTML = `
+                    Medicine selection confirmed successfully! Redirecting to claim summary...
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                `;
+                document.querySelector('.main-content').insertBefore(alertDiv, document.querySelector('.main-content').firstChild);
+                
+                // Redirect after 2 seconds
+                setTimeout(() => {
+                    window.location.href = '/claim-summary';
+                }, 2000);
+            } else {
+                alert(result.error || 'Failed to confirm medicine selection');
+            }
+        } catch (error) {
+            console.error('Error:', error);
+            alert('Network error occurred');
+        } finally {
+            confirmBtn.innerHTML = originalText;
+            confirmBtn.disabled = false;
+        }
+    });
+});
+
+function updateMedicineSelection() {
+    const checkboxes = document.querySelectorAll('.medicine-checkbox');
+    const items = document.querySelectorAll('.medicine-item');
+    
+    checkboxes.forEach((checkbox, index) => {
+        const item = items[index];
+        if (checkbox.checked) {
+            item.classList.add('selected');
+            
+            // Show motivation section for excluded medicines
+            const excludedPlans = checkbox.dataset.excludedPlans;
+            if (excludedPlans && excludedPlans.length > 0) {
+                const motivationSection = item.querySelector('.motivation-section');
+                if (motivationSection) {
+                    motivationSection.style.display = 'block';
+                    motivationSection.classList.add('show');
+                }
+            }
+        } else {
+            item.classList.remove('selected');
+            
+            // Hide motivation section
+            const motivationSection = item.querySelector('.motivation-section');
+            if (motivationSection) {
+                motivationSection.style.display = 'none';
+                motivationSection.classList.remove('show');
+            }
+        }
+    });
+    
+    updateMedicineSummary();
+    updateCostCalculation();
+}
+
+function updateMedicineSummary() {
+    const selectedCheckboxes = Array.from(document.querySelectorAll('.medicine-checkbox:checked'));
+    const summaryDiv = document.getElementById('medicine-summary');
+    
+    if (selectedCheckboxes.length === 0) {
+        summaryDiv.innerHTML = '<p class="text-muted">No medicines selected yet</p>';
+        return;
+    }
+    
+    let summaryHTML = `<h6>Selected Medicines (${selectedCheckboxes.length}):</h6>`;
+    
+    selectedCheckboxes.forEach(checkbox => {
+        const name = checkbox.dataset.name;
+        const strength = checkbox.dataset.strength;
+        const excludedPlans = checkbox.dataset.excludedPlans;
+        
+        summaryHTML += `
+            <div class="selected-medicine-item">
+                <div class="medicine-name-small">${name}</div>
+                <div class="medicine-strength-small">${strength}</div>
+                ${excludedPlans && excludedPlans.length > 0 ? 
+                    '<span class="badge bg-warning small">Excluded</span>' : 
+                    '<span class="badge bg-success small">Covered</span>'
+                }
+            </div>
+        `;
+    });
+    
+    summaryDiv.innerHTML = summaryHTML;
+}
+
+function updateCostCalculation() {
+    const selectedCheckboxes = Array.from(document.querySelectorAll('.medicine-checkbox:checked'));
+    const planSelector = document.getElementById('plan-selector');
+    const selectedPlan = planSelector.value;
+    
+    let totalCost = 0;
+    
+    selectedCheckboxes.forEach(checkbox => {
+        const cdaCore = parseFloat(checkbox.dataset.cdaCore) || 0;
+        const cdaExecutive = parseFloat(checkbox.dataset.cdaExecutive) || 0;
+        
+        if (selectedPlan === 'core') {
+            totalCost += cdaCore;
+        } else {
+            totalCost += cdaExecutive;
+        }
+    });
+    
+    // Update cost display
+    document.getElementById('selected-count').textContent = selectedCheckboxes.length;
+    document.getElementById('monthly-cost').textContent = formatCurrency(totalCost);
+    document.getElementById('annual-cost').textContent = formatCurrency(totalCost * 12);
+}
+
+function formatCurrency(amount) {
+    return new Intl.NumberFormat('en-ZA', {
+        style: 'currency',
+        currency: 'ZAR'
+    }).format(amount);
+}
+
+// Add click handlers to medicine items
+document.addEventListener('DOMContentLoaded', () => {
+    const medicineItems = document.querySelectorAll('.medicine-item');
+    
+    medicineItems.forEach(item => {
+        item.addEventListener('click', (e) => {
+            // Don't trigger if clicking the checkbox directly
+            if (e.target.type === 'checkbox') return;
+            
+            const checkbox = item.querySelector('.medicine-checkbox');
+            checkbox.checked = !checkbox.checked;
+            checkbox.dispatchEvent(new Event('change'));
+        });
+    });
+});
+</script>
+{% endblock %}

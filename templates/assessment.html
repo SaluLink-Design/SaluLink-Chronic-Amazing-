@@ -1,0 +1,411 @@
+{% extends "base.html" %}
+
+{% block title %}Initial Assessment - SaluLink Chronic Treatment App{% endblock %}
+
+{% block content %}
+<div class="assessment-container">
+    <!-- Progress Steps -->
+    <div class="progress-steps">
+        <div class="step active">
+            <div class="step-number">1</div>
+            <span>Assessment</span>
+        </div>
+        <div class="step">
+            <div class="step-number">2</div>
+            <span>ICD Codes</span>
+        </div>
+        <div class="step">
+            <div class="step-number">3</div>
+            <span>Treatment</span>
+        </div>
+        <div class="step">
+            <div class="step-number">4</div>
+            <span>Evidence</span>
+        </div>
+        <div class="step">
+            <div class="step-number">5</div>
+            <span>Medicines</span>
+        </div>
+        <div class="step">
+            <div class="step-number">6</div>
+            <span>Summary</span>
+        </div>
+    </div>
+
+    <!-- Main Assessment Interface -->
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header">
+                    <i class="fas fa-stethoscope me-2"></i>
+                    Initial Patient Assessment
+                </div>
+                <div class="card-body">
+                    <form id="symptoms-form">
+                        <div class="form-group">
+                            <label for="symptoms" class="form-label">
+                                <i class="fas fa-user-md me-2"></i>
+                                Patient Notes:
+                            </label>
+                            <textarea 
+                                id="symptoms" 
+                                name="symptoms" 
+                                class="form-control" 
+                                rows="8" 
+                                placeholder="Enter patient symptoms, medical history, and clinical observations here..."
+                                required
+                            ></textarea>
+                            <small class="form-text text-muted mt-2">
+                                <i class="fas fa-info-circle me-1"></i>
+                                Include symptoms, vital signs, medical history, and any relevant clinical findings.
+                            </small>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="system-hint" class="form-label">
+                                <i class="fas fa-filter me-2"></i>
+                                System Hint (Optional):
+                            </label>
+                            <select id="system-hint" name="system-hint" class="form-control">
+                                <option value="">No specific system</option>
+                                <option value="cardiovascular">Cardiovascular System</option>
+                                <option value="endocrine">Endocrine & Metabolic</option>
+                            </select>
+                            <small class="form-text text-muted mt-2">
+                                Help ClinicalBERT focus on specific body systems for more accurate diagnosis.
+                            </small>
+                        </div>
+                        
+                        <div class="text-center mt-4">
+                            <button type="submit" id="analyze-btn" class="btn btn-primary btn-lg" data-action="analyze">
+                                <i class="fas fa-brain me-2"></i>
+                                Analyze with ClinicalBERT
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-lg-4">
+            <!-- Authi 1.0 Info Panel -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <i class="fas fa-robot me-2"></i>
+                    Authi 1.0 AI Engine
+                </div>
+                <div class="card-body">
+                    <div class="authi-info">
+                        <div class="authi-logo-small">
+                            <div class="ai-icon-small">
+                                <i class="fas fa-brain"></i>
+                            </div>
+                            <span>Authi 1.0</span>
+                        </div>
+                        <p class="authi-description-small">
+                            Advanced AI system trained on Discovery Health Medical Scheme data for chronic disease management.
+                        </p>
+                        
+                        <div class="capabilities">
+                            <h6>Capabilities:</h6>
+                            <ul class="capability-list">
+                                <li><i class="fas fa-check text-success me-2"></i>ClinicalBERT symptom analysis</li>
+                                <li><i class="fas fa-check text-success me-2"></i>ICD-10 code mapping</li>
+                                <li><i class="fas fa-check text-success me-2"></i>Treatment protocol recommendations</li>
+                                <li><i class="fas fa-check text-success me-2"></i>Medicine coverage analysis</li>
+                                <li><i class="fas fa-check text-success me-2"></i>Cost calculation</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Supported Conditions -->
+            <div class="card">
+                <div class="card-header">
+                    <i class="fas fa-heartbeat me-2"></i>
+                    Supported Chronic Conditions
+                </div>
+                <div class="card-body">
+                    <div class="conditions-list">
+                        <div class="condition-category">
+                            <h6 class="category-title">
+                                <i class="fas fa-heart text-danger me-2"></i>
+                                Cardiovascular
+                            </h6>
+                            <ul class="condition-items">
+                                <li>Cardiac Failure</li>
+                                <li>Cardiomyopathy</li>
+                                <li>Coronary Artery Disease</li>
+                                <li>Dysrhythmias</li>
+                                <li>Haemophilia</li>
+                                <li>Hyperlipidaemia</li>
+                                <li>Hypertension</li>
+                            </ul>
+                        </div>
+                        
+                        <div class="condition-category">
+                            <h6 class="category-title">
+                                <i class="fas fa-seedling text-success me-2"></i>
+                                Endocrine & Metabolic
+                            </h6>
+                            <ul class="condition-items">
+                                <li>Diabetes Insipidus</li>
+                                <li>Diabetes Mellitus Type 1</li>
+                                <li>Diabetes Mellitus Type 2</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Analysis Results -->
+    <div id="analysis-results" class="row mt-4" style="display: none;">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <i class="fas fa-search me-2"></i>
+                    ClinicalBERT Analysis Results
+                </div>
+                <div class="card-body">
+                    <div id="diagnoses-container">
+                        <!-- Diagnoses will be populated here -->
+                    </div>
+                    
+                    <div class="text-center mt-4">
+                        <button class="btn btn-success btn-lg" onclick="window.location.href='/icd-selection'">
+                            <i class="fas fa-arrow-right me-2"></i>
+                            Continue to ICD Code Selection
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_head %}
+<style>
+.assessment-container {
+    max-width: 1200px;
+    margin: 0 auto;
+}
+
+.authi-info {
+    text-align: center;
+}
+
+.authi-logo-small {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 15px;
+}
+
+.ai-icon-small {
+    width: 30px;
+    height: 30px;
+    background: linear-gradient(135deg, var(--primary-color), var(--accent-color));
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 14px;
+}
+
+.authi-logo-small span {
+    font-weight: 600;
+    color: var(--primary-color);
+}
+
+.authi-description-small {
+    font-size: 14px;
+    color: var(--text-light);
+    margin-bottom: 20px;
+}
+
+.capabilities h6 {
+    font-weight: 600;
+    color: var(--text-dark);
+    margin-bottom: 10px;
+}
+
+.capability-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.capability-list li {
+    padding: 4px 0;
+    font-size: 14px;
+    color: var(--text-light);
+}
+
+.conditions-list {
+    font-size: 14px;
+}
+
+.condition-category {
+    margin-bottom: 20px;
+}
+
+.category-title {
+    font-weight: 600;
+    color: var(--text-dark);
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+}
+
+.condition-items {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    padding-left: 20px;
+}
+
+.condition-items li {
+    padding: 2px 0;
+    color: var(--text-light);
+    position: relative;
+}
+
+.condition-items li::before {
+    content: '•';
+    color: var(--primary-color);
+    position: absolute;
+    left: -15px;
+}
+
+.form-text {
+    font-size: 13px;
+}
+
+#analysis-results {
+    animation: fadeIn 0.5s ease-in;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .progress-steps {
+        flex-direction: column;
+        gap: 8px;
+    }
+    
+    .step {
+        justify-content: center;
+        padding: 8px 16px;
+    }
+    
+    .step span {
+        display: none;
+    }
+}
+</style>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const form = document.getElementById('symptoms-form');
+    const analyzeBtn = document.getElementById('analyze-btn');
+    const resultsDiv = document.getElementById('analysis-results');
+    
+    // Auto-resize textarea
+    const textarea = document.getElementById('symptoms');
+    textarea.addEventListener('input', function() {
+        this.style.height = 'auto';
+        this.style.height = this.scrollHeight + 'px';
+    });
+    
+    // Form submission handling
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        
+        const symptomsText = textarea.value.trim();
+        const systemHint = document.getElementById('system-hint').value;
+        
+        if (!symptomsText) {
+            alert('Please enter patient symptoms');
+            return;
+        }
+        
+        // Show loading state
+        const originalText = analyzeBtn.innerHTML;
+        analyzeBtn.innerHTML = '<span class="loading-spinner"></span> Analyzing...';
+        analyzeBtn.disabled = true;
+        
+        try {
+            const response = await fetch('/api/analyze', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ 
+                    symptoms: symptomsText,
+                    system_hint: systemHint 
+                })
+            });
+            
+            const result = await response.json();
+            
+            if (result.success) {
+                // Display results
+                displayDiagnoses(result.diagnoses);
+                resultsDiv.style.display = 'block';
+                
+                // Scroll to results
+                resultsDiv.scrollIntoView({ behavior: 'smooth' });
+            } else {
+                alert(result.error || 'Analysis failed');
+            }
+        } catch (error) {
+            console.error('Error:', error);
+            alert('Network error occurred');
+        } finally {
+            analyzeBtn.innerHTML = originalText;
+            analyzeBtn.disabled = false;
+        }
+    });
+});
+
+function displayDiagnoses(diagnoses) {
+    const container = document.getElementById('diagnoses-container');
+    container.innerHTML = '';
+    
+    diagnoses.forEach((diagnosis, index) => {
+        const diagnosisCard = document.createElement('div');
+        diagnosisCard.className = 'diagnosis-card';
+        diagnosisCard.innerHTML = `
+            <div class="card-body">
+                <div class="diagnosis-title">${diagnosis.condition}</div>
+                <div class="diagnosis-confidence">
+                    Confidence: ${(diagnosis.confidence * 100).toFixed(1)}%
+                </div>
+                <div class="confidence-bar">
+                    <div class="confidence-fill" style="width: ${diagnosis.confidence * 100}%"></div>
+                </div>
+                <div class="mt-2">
+                    <strong>Suggested ICD Codes:</strong>
+                    <ul class="mt-1">
+                        ${diagnosis.icd_codes.map(icd => `<li>${icd.code} - ${icd.description}</li>`).join('')}
+                    </ul>
+                </div>
+            </div>
+        `;
+        container.appendChild(diagnosisCard);
+    });
+}
+</script>
+{% endblock %}

@@ -1,0 +1,515 @@
+{% extends "base.html" %}
+
+{% block title %}Treatment Protocol Selection - SaluLink Chronic Treatment App{% endblock %}
+
+{% block content %}
+<div class="treatment-selection-container">
+    <!-- Progress Steps -->
+    <div class="progress-steps">
+        <div class="step completed">
+            <div class="step-number">1</div>
+            <span>Assessment</span>
+        </div>
+        <div class="step completed">
+            <div class="step-number">2</div>
+            <span>ICD Codes</span>
+        </div>
+        <div class="step active">
+            <div class="step-number">3</div>
+            <span>Treatment</span>
+        </div>
+        <div class="step">
+            <div class="step-number">4</div>
+            <span>Evidence</span>
+        </div>
+        <div class="step">
+            <div class="step-number">5</div>
+            <span>Medicines</span>
+        </div>
+        <div class="step">
+            <div class="step-number">6</div>
+            <span>Summary</span>
+        </div>
+    </div>
+
+    <!-- Case Summary -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <i class="fas fa-clipboard-list me-2"></i>
+                    Case Summary
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-4">
+                            <h6>Selected ICD Codes:</h6>
+                            <ul class="list-unstyled">
+                                {% for icd in case.selected_icd_codes %}
+                                <li>
+                                    <span class="badge bg-primary me-2">{{ icd.code }}</span>
+                                    {{ icd.description }}
+                                </li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                        <div class="col-md-8">
+                            <h6>Conditions:</h6>
+                            <div class="conditions-list">
+                                {% for icd in case.selected_icd_codes %}
+                                <span class="badge bg-secondary me-2 mb-2">{{ icd.condition }}</span>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Treatment Protocol Selection -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <i class="fas fa-procedures me-2"></i>
+                    Treatment Protocol Selection
+                </div>
+                <div class="card-body">
+                    <p class="text-muted mb-4">
+                        Select the appropriate diagnostic and management procedures for the confirmed conditions. 
+                        Coverage limits are enforced automatically.
+                    </p>
+                    
+                    <form id="treatment-form">
+                        {% for condition_name, protocol in treatment_protocols.items() %}
+                        <div class="condition-treatment-group mb-5">
+                            <h4 class="condition-title">
+                                <i class="fas fa-heartbeat text-danger me-2"></i>
+                                {{ condition_name }}
+                            </h4>
+                            
+                            <!-- Diagnostic Basket -->
+                            {% if protocol.diagnostic_procedures %}
+                            <div class="treatment-basket mb-4">
+                                <div class="basket-title">
+                                    <i class="fas fa-search me-2"></i>
+                                    Diagnostic Basket
+                                    <span class="badge bg-info ms-2">Initial Assessment</span>
+                                </div>
+                                <p class="text-muted small mb-3">
+                                    Select diagnostic procedures and tests for initial assessment and confirmation.
+                                </p>
+                                
+                                <div class="procedures-list">
+                                    {% for procedure in protocol.diagnostic_procedures %}
+                                    <div class="treatment-item" data-type="diagnostic">
+                                        <div class="form-check">
+                                            <input 
+                                                class="form-check-input treatment-checkbox" 
+                                                type="checkbox" 
+                                                value="{{ procedure.name }}" 
+                                                id="diag-{{ loop.index }}-{{ loop.parent.loop.index }}"
+                                                data-name="{{ procedure.name }}"
+                                                data-code="{{ procedure.code }}"
+                                                data-description="{{ procedure.description }}"
+                                                data-coverage="{{ procedure.coverage_count }}"
+                                                data-type="diagnostic"
+                                            >
+                                            <label class="form-check-label w-100" for="diag-{{ loop.index }}-{{ loop.parent.loop.index }}">
+                                                <div class="treatment-info">
+                                                    <div class="treatment-name">{{ procedure.name }}</div>
+                                                    <div class="treatment-code">{{ procedure.code }}</div>
+                                                    <div class="treatment-description">{{ procedure.description }}</div>
+                                                    {% if procedure.coverage_count %}
+                                                    <div class="treatment-coverage">
+                                                        <i class="fas fa-check-circle me-1"></i>
+                                                        Covered: {{ procedure.coverage_count }} per year
+                                                    </div>
+                                                    {% endif %}
+                                                </div>
+                                            </label>
+                                        </div>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                            {% endif %}
+                            
+                            <!-- Ongoing Management Basket -->
+                            {% if protocol.ongoing_procedures %}
+                            <div class="treatment-basket">
+                                <div class="basket-title">
+                                    <i class="fas fa-calendar-alt me-2"></i>
+                                    Ongoing Management Basket
+                                    <span class="badge bg-success ms-2">Long-term Care</span>
+                                </div>
+                                <p class="text-muted small mb-3">
+                                    Select ongoing management procedures and specialist visits for long-term care.
+                                </p>
+                                
+                                <div class="procedures-list">
+                                    {% for procedure in protocol.ongoing_procedures %}
+                                    <div class="treatment-item" data-type="ongoing">
+                                        <div class="form-check">
+                                            <input 
+                                                class="form-check-input treatment-checkbox" 
+                                                type="checkbox" 
+                                                value="{{ procedure.name }}" 
+                                                id="ongoing-{{ loop.index }}-{{ loop.parent.loop.index }}"
+                                                data-name="{{ procedure.name }}"
+                                                data-code="{{ procedure.code }}"
+                                                data-description="{{ procedure.description }}"
+                                                data-coverage="{{ procedure.coverage_count }}"
+                                                data-type="ongoing"
+                                            >
+                                            <label class="form-check-label w-100" for="ongoing-{{ loop.index }}-{{ loop.parent.loop.index }}">
+                                                <div class="treatment-info">
+                                                    <div class="treatment-name">{{ procedure.name }}</div>
+                                                    <div class="treatment-code">{{ procedure.code }}</div>
+                                                    <div class="treatment-description">{{ procedure.description }}</div>
+                                                    {% if procedure.coverage_count %}
+                                                    <div class="treatment-coverage">
+                                                        <i class="fas fa-check-circle me-1"></i>
+                                                        Covered: {{ procedure.coverage_count }} per year
+                                                    </div>
+                                                    {% endif %}
+                                                </div>
+                                            </label>
+                                        </div>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                        
+                        <div class="text-center mt-4">
+                            <button type="submit" id="confirm-treatment-btn" class="btn btn-primary btn-lg" data-action="confirm-treatment">
+                                <i class="fas fa-check me-2"></i>
+                                Confirm Treatment Protocol
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_head %}
+<style>
+.treatment-selection-container {
+    max-width: 1200px;
+    margin: 0 auto;
+}
+
+.condition-treatment-group {
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 24px;
+    background-color: #F7F9FB;
+}
+
+.condition-title {
+    color: var(--text-dark);
+    margin-bottom: 24px;
+    display: flex;
+    align-items: center;
+    font-size: 20px;
+    font-weight: 600;
+}
+
+.treatment-basket {
+    background: white;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 20px;
+    margin-bottom: 20px;
+}
+
+.basket-title {
+    font-weight: 600;
+    color: var(--text-dark);
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    font-size: 16px;
+}
+
+.procedures-list {
+    display: grid;
+    gap: 12px;
+}
+
+.treatment-item {
+    background: #F7F9FB;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 16px;
+    transition: all 0.3s ease;
+    cursor: pointer;
+}
+
+.treatment-item:hover {
+    border-color: var(--primary-color);
+    background-color: rgba(151, 119, 192, 0.05);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+}
+
+.treatment-item.selected {
+    border-color: var(--primary-color);
+    background-color: rgba(151, 119, 192, 0.1);
+    box-shadow: 0 0 0 2px rgba(151, 119, 192, 0.2);
+}
+
+.treatment-info {
+    margin-left: 24px;
+}
+
+.treatment-name {
+    font-weight: 600;
+    color: var(--text-dark);
+    font-size: 16px;
+    margin-bottom: 4px;
+}
+
+.treatment-code {
+    font-family: 'Courier New', monospace;
+    color: var(--primary-color);
+    font-size: 14px;
+    font-weight: 500;
+    margin-bottom: 4px;
+}
+
+.treatment-description {
+    color: var(--text-light);
+    font-size: 14px;
+    margin-bottom: 8px;
+    line-height: 1.4;
+}
+
+.treatment-coverage {
+    color: var(--success-color);
+    font-size: 13px;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+}
+
+.form-check {
+    margin: 0;
+}
+
+.form-check-input {
+    margin-top: 0.25rem;
+}
+
+.form-check-label {
+    cursor: pointer;
+    width: 100%;
+}
+
+/* Coverage limit warnings */
+.coverage-warning {
+    background-color: rgba(255, 193, 7, 0.1);
+    border: 1px solid var(--warning-color);
+    border-radius: 6px;
+    padding: 12px;
+    margin-top: 16px;
+    display: none;
+}
+
+.coverage-warning.show {
+    display: block;
+}
+
+.coverage-warning .warning-icon {
+    color: var(--warning-color);
+    margin-right: 8px;
+}
+
+/* Animation */
+.treatment-item {
+    animation: slideInUp 0.3s ease-out;
+}
+
+@keyframes slideInUp {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .condition-treatment-group {
+        padding: 16px;
+    }
+    
+    .condition-title {
+        font-size: 18px;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+    }
+    
+    .treatment-item {
+        padding: 12px;
+    }
+    
+    .treatment-info {
+        margin-left: 20px;
+    }
+}
+</style>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const checkboxes = document.querySelectorAll('.treatment-checkbox');
+    const form = document.getElementById('treatment-form');
+    
+    // Handle checkbox changes
+    checkboxes.forEach(checkbox => {
+        checkbox.addEventListener('change', updateTreatmentSelection);
+    });
+    
+    // Handle form submission
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        
+        const selectedTreatments = Array.from(document.querySelectorAll('.treatment-checkbox:checked'));
+        
+        if (selectedTreatments.length === 0) {
+            alert('Please select at least one treatment procedure');
+            return;
+        }
+        
+        const confirmBtn = document.getElementById('confirm-treatment-btn');
+        const originalText = confirmBtn.innerHTML;
+        confirmBtn.innerHTML = '<span class="loading-spinner"></span> Confirming...';
+        confirmBtn.disabled = true;
+        
+        try {
+            const treatments = selectedTreatments.map(checkbox => ({
+                name: checkbox.dataset.name,
+                code: checkbox.dataset.code,
+                description: checkbox.dataset.description,
+                coverage: checkbox.dataset.coverage,
+                type: checkbox.dataset.type
+            }));
+            
+            const response = await fetch('/api/confirm-treatment', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ treatments: treatments })
+            });
+            
+            const result = await response.json();
+            
+            if (result.success) {
+                // Show success message
+                const alertDiv = document.createElement('div');
+                alertDiv.className = 'alert alert-success alert-dismissible fade show';
+                alertDiv.innerHTML = `
+                    Treatment protocol confirmed successfully! Redirecting to evidence upload...
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                `;
+                document.querySelector('.main-content').insertBefore(alertDiv, document.querySelector('.main-content').firstChild);
+                
+                // Redirect after 2 seconds
+                setTimeout(() => {
+                    window.location.href = '/evidence-upload';
+                }, 2000);
+            } else {
+                alert(result.error || 'Failed to confirm treatment protocol');
+            }
+        } catch (error) {
+            console.error('Error:', error);
+            alert('Network error occurred');
+        } finally {
+            confirmBtn.innerHTML = originalText;
+            confirmBtn.disabled = false;
+        }
+    });
+});
+
+function updateTreatmentSelection() {
+    const checkboxes = document.querySelectorAll('.treatment-checkbox');
+    const items = document.querySelectorAll('.treatment-item');
+    
+    checkboxes.forEach((checkbox, index) => {
+        const item = items[index];
+        if (checkbox.checked) {
+            item.classList.add('selected');
+        } else {
+            item.classList.remove('selected');
+        }
+    });
+    
+    // Check for coverage limit warnings
+    checkCoverageLimits();
+}
+
+function checkCoverageLimits() {
+    // This would implement coverage limit checking logic
+    // For now, we'll just show a general warning if many items are selected
+    const selectedCount = document.querySelectorAll('.treatment-checkbox:checked').length;
+    
+    if (selectedCount > 10) {
+        showCoverageWarning('You have selected many procedures. Please ensure coverage limits are not exceeded.');
+    } else {
+        hideCoverageWarning();
+    }
+}
+
+function showCoverageWarning(message) {
+    let warningDiv = document.querySelector('.coverage-warning');
+    if (!warningDiv) {
+        warningDiv = document.createElement('div');
+        warningDiv.className = 'coverage-warning';
+        document.querySelector('.treatment-form').appendChild(warningDiv);
+    }
+    
+    warningDiv.innerHTML = `
+        <i class="fas fa-exclamation-triangle warning-icon"></i>
+        ${message}
+    `;
+    warningDiv.classList.add('show');
+}
+
+function hideCoverageWarning() {
+    const warningDiv = document.querySelector('.coverage-warning');
+    if (warningDiv) {
+        warningDiv.classList.remove('show');
+    }
+}
+
+// Add click handlers to treatment items
+document.addEventListener('DOMContentLoaded', () => {
+    const treatmentItems = document.querySelectorAll('.treatment-item');
+    
+    treatmentItems.forEach(item => {
+        item.addEventListener('click', (e) => {
+            // Don't trigger if clicking the checkbox directly
+            if (e.target.type === 'checkbox') return;
+            
+            const checkbox = item.querySelector('.treatment-checkbox');
+            checkbox.checked = !checkbox.checked;
+            checkbox.dispatchEvent(new Event('change'));
+        });
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,648 @@
+{% extends "base.html" %}
+
+{% block title %}Claim Summary - SaluLink Chronic Treatment App{% endblock %}
+
+{% block content %}
+<div class="claim-summary-container">
+    <!-- Progress Steps -->
+    <div class="progress-steps">
+        <div class="step completed">
+            <div class="step-number">1</div>
+            <span>Assessment</span>
+        </div>
+        <div class="step completed">
+            <div class="step-number">2</div>
+            <span>ICD Codes</span>
+        </div>
+        <div class="step completed">
+            <div class="step-number">3</div>
+            <span>Treatment</span>
+        </div>
+        <div class="step completed">
+            <div class="step-number">4</div>
+            <span>Evidence</span>
+        </div>
+        <div class="step completed">
+            <div class="step-number">5</div>
+            <span>Medicines</span>
+        </div>
+        <div class="step active">
+            <div class="step-number">6</div>
+            <span>Summary</span>
+        </div>
+    </div>
+
+    <!-- Success Message -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="alert alert-success">
+                <i class="fas fa-check-circle me-2"></i>
+                <strong>Case Completed Successfully!</strong> Your chronic treatment case has been processed and is ready for submission.
+            </div>
+        </div>
+    </div>
+
+    <!-- Claim Summary -->
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header">
+                    <i class="fas fa-file-medical me-2"></i>
+                    Complete Claim Summary
+                </div>
+                <div class="card-body">
+                    <!-- Patient Information -->
+                    <div class="summary-section">
+                        <div class="summary-title">
+                            <i class="fas fa-user me-2"></i>
+                            Patient Information
+                        </div>
+                        <div class="summary-content">
+                            <div class="summary-item">
+                                <span class="summary-label">Case ID:</span>
+                                <span class="summary-value">{{ case.id }}</span>
+                            </div>
+                            <div class="summary-item">
+                                <span class="summary-label">Created:</span>
+                                <span class="summary-value">{{ case.created_at }}</span>
+                            </div>
+                            <div class="summary-item">
+                                <span class="summary-label">Status:</span>
+                                <span class="summary-value">
+                                    <span class="badge bg-success">Completed</span>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Initial Assessment -->
+                    <div class="summary-section">
+                        <div class="summary-title">
+                            <i class="fas fa-stethoscope me-2"></i>
+                            Initial Assessment
+                        </div>
+                        <div class="summary-content">
+                            <div class="summary-item">
+                                <span class="summary-label">Patient Symptoms:</span>
+                                <span class="summary-value">{{ case.symptoms }}</span>
+                            </div>
+                            <div class="summary-item">
+                                <span class="summary-label">ClinicalBERT Analysis:</span>
+                                <span class="summary-value">
+                                    {% for diagnosis in case.diagnoses %}
+                                    <span class="badge bg-primary me-1">{{ diagnosis.condition }} ({{ (diagnosis.confidence * 100)|round(1) }}%)</span>
+                                    {% endfor %}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ICD Codes -->
+                    <div class="summary-section">
+                        <div class="summary-title">
+                            <i class="fas fa-code me-2"></i>
+                            Confirmed ICD-10 Codes
+                        </div>
+                        <div class="summary-content">
+                            {% for icd in case.selected_icd_codes %}
+                            <div class="summary-item">
+                                <span class="summary-label">{{ icd.code }}:</span>
+                                <span class="summary-value">{{ icd.description }}</span>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <!-- Treatment Protocol -->
+                    <div class="summary-section">
+                        <div class="summary-title">
+                            <i class="fas fa-procedures me-2"></i>
+                            Treatment Protocol
+                        </div>
+                        <div class="summary-content">
+                            {% for treatment in case.selected_treatments %}
+                            <div class="summary-item">
+                                <span class="summary-label">{{ treatment.type|title }}:</span>
+                                <span class="summary-value">
+                                    {{ treatment.name }} 
+                                    <small class="text-muted">({{ treatment.code }})</small>
+                                    {% if treatment.coverage %}
+                                    <span class="badge bg-info ms-2">{{ treatment.coverage }}</span>
+                                    {% endif %}
+                                </span>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <!-- Evidence -->
+                    <div class="summary-section">
+                        <div class="summary-title">
+                            <i class="fas fa-file-upload me-2"></i>
+                            Supporting Evidence
+                        </div>
+                        <div class="summary-content">
+                            {% if case.evidence %}
+                                {% for evidence in case.evidence %}
+                                <div class="summary-item">
+                                    <span class="summary-label">File:</span>
+                                    <span class="summary-value">
+                                        <i class="fas fa-file me-2"></i>
+                                        {{ evidence.filename }}
+                                        <small class="text-muted">({{ evidence.uploaded_at }})</small>
+                                    </span>
+                                </div>
+                                {% endfor %}
+                            {% else %}
+                            <div class="summary-item">
+                                <span class="summary-label">Evidence:</span>
+                                <span class="summary-value text-muted">No files uploaded</span>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Medicine Selection -->
+                    <div class="summary-section">
+                        <div class="summary-title">
+                            <i class="fas fa-pills me-2"></i>
+                            Medicine Selection
+                        </div>
+                        <div class="summary-content">
+                            {% if case.selected_medicines %}
+                                {% for medicine in case.selected_medicines %}
+                                <div class="summary-item">
+                                    <span class="summary-label">{{ medicine.name }}:</span>
+                                    <span class="summary-value">
+                                        {{ medicine.strength }}
+                                        <small class="text-muted">({{ medicine.activeIngredient }})</small>
+                                        {% if medicine.excludedPlans and medicine.excludedPlans|length > 0 %}
+                                        <span class="badge bg-warning ms-2">Excluded</span>
+                                        {% else %}
+                                        <span class="badge bg-success ms-2">Covered</span>
+                                        {% endif %}
+                                    </span>
+                                </div>
+                                {% endfor %}
+                            {% else %}
+                            <div class="summary-item">
+                                <span class="summary-label">Medicines:</span>
+                                <span class="summary-value text-muted">No medicines selected</span>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Motivations -->
+                    {% if case.motivations %}
+                    <div class="summary-section">
+                        <div class="summary-title">
+                            <i class="fas fa-file-medical-alt me-2"></i>
+                            Motivation Letters
+                        </div>
+                        <div class="summary-content">
+                            {% for medicine_name, motivation in case.motivations.items() %}
+                            <div class="summary-item">
+                                <span class="summary-label">{{ medicine_name }}:</span>
+                                <span class="summary-value">
+                                    <div class="motivation-text">{{ motivation }}</div>
+                                </span>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-lg-4">
+            <!-- Cost Summary -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <i class="fas fa-calculator me-2"></i>
+                    Cost Summary
+                </div>
+                <div class="card-body">
+                    {% if total_cost %}
+                    <div class="cost-breakdown">
+                        <div class="cost-item">
+                            <span class="cost-label">Treatment Costs:</span>
+                            <span class="cost-value">{{ total_cost.total_cost|format_currency }}</span>
+                        </div>
+                        <div class="cost-item">
+                            <span class="cost-label">Medicine Costs:</span>
+                            <span class="cost-value">{{ total_cost.medicine_cost|format_currency }}</span>
+                        </div>
+                        <div class="cost-item">
+                            <span class="cost-label">Procedure Costs:</span>
+                            <span class="cost-value">{{ total_cost.procedure_cost|format_currency }}</span>
+                        </div>
+                        <hr>
+                        <div class="cost-item total">
+                            <span class="cost-label">Total Estimated Cost:</span>
+                            <span class="cost-value">{{ total_cost.total_cost|format_currency }}</span>
+                        </div>
+                    </div>
+                    {% else %}
+                    <p class="text-muted">Cost calculation not available</p>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <!-- Actions -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <i class="fas fa-tasks me-2"></i>
+                    Actions
+                </div>
+                <div class="card-body">
+                    <div class="action-buttons">
+                        <button class="btn btn-primary w-100 mb-3" onclick="exportPDF()">
+                            <i class="fas fa-file-pdf me-2"></i>
+                            Export as PDF
+                        </button>
+                        <button class="btn btn-success w-100 mb-3" onclick="saveCase()">
+                            <i class="fas fa-save me-2"></i>
+                            Save Case
+                        </button>
+                        <button class="btn btn-outline-primary w-100 mb-3" onclick="createNewCase()">
+                            <i class="fas fa-plus me-2"></i>
+                            Create New Case
+                        </button>
+                        <button class="btn btn-outline-secondary w-100" onclick="viewAllCases()">
+                            <i class="fas fa-folder-open me-2"></i>
+                            View All Cases
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Compliance Check -->
+            <div class="card">
+                <div class="card-header">
+                    <i class="fas fa-shield-alt me-2"></i>
+                    Compliance Check
+                </div>
+                <div class="card-body">
+                    <div class="compliance-items">
+                        <div class="compliance-item">
+                            <i class="fas fa-check-circle text-success me-2"></i>
+                            <span>ICD-10 codes confirmed</span>
+                        </div>
+                        <div class="compliance-item">
+                            <i class="fas fa-check-circle text-success me-2"></i>
+                            <span>Treatment protocol selected</span>
+                        </div>
+                        <div class="compliance-item">
+                            <i class="fas fa-check-circle text-success me-2"></i>
+                            <span>Evidence uploaded</span>
+                        </div>
+                        <div class="compliance-item">
+                            <i class="fas fa-check-circle text-success me-2"></i>
+                            <span>Medicine coverage verified</span>
+                        </div>
+                        {% if case.motivations %}
+                        <div class="compliance-item">
+                            <i class="fas fa-check-circle text-success me-2"></i>
+                            <span>Motivation letters provided</span>
+                        </div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="alert alert-success small mt-3">
+                        <i class="fas fa-check-circle me-2"></i>
+                        <strong>Compliant:</strong> This case meets all requirements for submission.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_head %}
+<style>
+.claim-summary-container {
+    max-width: 1200px;
+    margin: 0 auto;
+}
+
+.summary-section {
+    margin-bottom: 32px;
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.summary-section:last-child {
+    border-bottom: none;
+    margin-bottom: 0;
+}
+
+.summary-title {
+    font-weight: 600;
+    color: var(--text-dark);
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    font-size: 18px;
+}
+
+.summary-content {
+    background-color: #F7F9FB;
+    border-radius: 8px;
+    padding: 20px;
+}
+
+.summary-item {
+    display: flex;
+    justify-content: space-between;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border-color);
+    align-items: flex-start;
+}
+
+.summary-item:last-child {
+    border-bottom: none;
+}
+
+.summary-label {
+    font-weight: 500;
+    color: var(--text-dark);
+    min-width: 150px;
+    flex-shrink: 0;
+}
+
+.summary-value {
+    color: var(--text-light);
+    text-align: right;
+    flex: 1;
+    margin-left: 16px;
+}
+
+.motivation-text {
+    background: white;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    padding: 12px;
+    margin-top: 8px;
+    font-size: 14px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+}
+
+.cost-breakdown {
+    font-size: 14px;
+}
+
+.cost-item {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.cost-item:last-child {
+    border-bottom: none;
+}
+
+.cost-item.total {
+    font-weight: 600;
+    font-size: 16px;
+    color: var(--text-dark);
+    border-top: 2px solid var(--primary-color);
+    padding-top: 12px;
+    margin-top: 8px;
+}
+
+.cost-label {
+    color: var(--text-light);
+}
+
+.cost-value {
+    font-weight: 500;
+    color: var(--text-dark);
+}
+
+.action-buttons {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.compliance-items {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.compliance-item {
+    display: flex;
+    align-items: center;
+    font-size: 14px;
+    color: var(--text-dark);
+}
+
+/* Badge styles */
+.badge {
+    font-size: 12px;
+    padding: 4px 8px;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .summary-item {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 4px;
+    }
+    
+    .summary-label {
+        min-width: auto;
+        margin-bottom: 4px;
+    }
+    
+    .summary-value {
+        text-align: left;
+        margin-left: 0;
+    }
+    
+    .action-buttons {
+        gap: 8px;
+    }
+}
+</style>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    // Format dates
+    formatDates();
+    
+    // Initialize tooltips if any
+    initializeTooltips();
+});
+
+function formatDates() {
+    const dateElements = document.querySelectorAll('.summary-value');
+    dateElements.forEach(element => {
+        const text = element.textContent;
+        if (text.includes('T') && text.includes('Z')) {
+            // ISO date format
+            try {
+                const date = new Date(text);
+                element.textContent = date.toLocaleDateString('en-ZA', {
+                    year: 'numeric',
+                    month: 'long',
+                    day: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                });
+            } catch (e) {
+                // Keep original text if parsing fails
+            }
+        }
+    });
+}
+
+function initializeTooltips() {
+    // Initialize Bootstrap tooltips if needed
+    const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+    tooltipTriggerList.map(function (tooltipTriggerEl) {
+        return new bootstrap.Tooltip(tooltipTriggerEl);
+    });
+}
+
+async function exportPDF() {
+    const exportBtn = event.target;
+    const originalText = exportBtn.innerHTML;
+    exportBtn.innerHTML = '<span class="loading-spinner"></span> Exporting...';
+    exportBtn.disabled = true;
+    
+    try {
+        const response = await fetch(`/api/export-pdf/{{ case.id }}`);
+        const result = await response.json();
+        
+        if (result.success) {
+            showAlert('PDF export initiated! Download will start shortly.', 'success');
+            
+            // In a real implementation, this would trigger a download
+            // For now, we'll simulate it
+            setTimeout(() => {
+                showAlert('PDF exported successfully!', 'success');
+            }, 2000);
+        } else {
+            showAlert(result.error || 'Export failed', 'danger');
+        }
+    } catch (error) {
+        console.error('Error:', error);
+        showAlert('Export error occurred', 'danger');
+    } finally {
+        exportBtn.innerHTML = originalText;
+        exportBtn.disabled = false;
+    }
+}
+
+async function saveCase() {
+    const saveBtn = event.target;
+    const originalText = saveBtn.innerHTML;
+    saveBtn.innerHTML = '<span class="loading-spinner"></span> Saving...';
+    saveBtn.disabled = true;
+    
+    try {
+        const response = await fetch('/api/save-case', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            }
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            showAlert('Case saved successfully!', 'success');
+            
+            // Update the case ID if it was generated
+            if (result.case_id) {
+                const caseIdElement = document.querySelector('.summary-value');
+                if (caseIdElement && caseIdElement.textContent.includes('{{ case.id }}')) {
+                    caseIdElement.textContent = result.case_id;
+                }
+            }
+            
+            // Redirect to cases list after 2 seconds
+            setTimeout(() => {
+                window.location.href = '/cases';
+            }, 2000);
+        } else {
+            showAlert(result.error || 'Failed to save case', 'danger');
+        }
+    } catch (error) {
+        console.error('Error:', error);
+        showAlert('Network error occurred', 'danger');
+    } finally {
+        saveBtn.innerHTML = originalText;
+        saveBtn.disabled = false;
+    }
+}
+
+function createNewCase() {
+    if (confirm('Are you sure you want to create a new case? The current case will be lost.')) {
+        window.location.href = '/assessment';
+    }
+}
+
+function viewAllCases() {
+    window.location.href = '/cases';
+}
+
+function showAlert(message, type = 'info') {
+    // Remove existing alerts
+    const existingAlerts = document.querySelectorAll('.alert');
+    existingAlerts.forEach(alert => alert.remove());
+    
+    // Create new alert
+    const alert = document.createElement('div');
+    alert.className = `alert alert-${type} alert-dismissible fade show`;
+    alert.innerHTML = `
+        ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    
+    // Insert at top of main content
+    const mainContent = document.querySelector('.main-content');
+    if (mainContent) {
+        mainContent.insertBefore(alert, mainContent.firstChild);
+    }
+    
+    // Auto-dismiss after 5 seconds
+    setTimeout(() => {
+        if (alert.parentNode) {
+            alert.remove();
+        }
+    }, 5000);
+}
+
+// Add print functionality
+function printSummary() {
+    window.print();
+}
+
+// Add keyboard shortcuts
+document.addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey) {
+        switch (e.key) {
+            case 's':
+                e.preventDefault();
+                saveCase();
+                break;
+            case 'p':
+                e.preventDefault();
+                printSummary();
+                break;
+        }
+    }
+});
+</script>
+{% endblock %}

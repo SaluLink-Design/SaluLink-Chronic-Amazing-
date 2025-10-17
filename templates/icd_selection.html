@@ -1,0 +1,446 @@
+{% extends "base.html" %}
+
+{% block title %}ICD-10 Code Selection - SaluLink Chronic Treatment App{% endblock %}
+
+{% block content %}
+<div class="icd-selection-container">
+    <!-- Progress Steps -->
+    <div class="progress-steps">
+        <div class="step completed">
+            <div class="step-number">1</div>
+            <span>Assessment</span>
+        </div>
+        <div class="step active">
+            <div class="step-number">2</div>
+            <span>ICD Codes</span>
+        </div>
+        <div class="step">
+            <div class="step-number">3</div>
+            <span>Treatment</span>
+        </div>
+        <div class="step">
+            <div class="step-number">4</div>
+            <span>Evidence</span>
+        </div>
+        <div class="step">
+            <div class="step-number">5</div>
+            <span>Medicines</span>
+        </div>
+        <div class="step">
+            <div class="step-number">6</div>
+            <span>Summary</span>
+        </div>
+    </div>
+
+    <!-- Case Summary -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <i class="fas fa-clipboard-list me-2"></i>
+                    Case Summary
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6>Patient Symptoms:</h6>
+                            <p class="text-muted">{{ case.symptoms }}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <h6>Identified Conditions:</h6>
+                            <ul class="list-unstyled">
+                                {% for diagnosis in case.diagnoses %}
+                                <li>
+                                    <span class="badge bg-primary me-2">{{ (diagnosis.confidence * 100)|round(1) }}%</span>
+                                    {{ diagnosis.condition }}
+                                </li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ICD Code Selection -->
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header">
+                    <i class="fas fa-code me-2"></i>
+                    ICD-10 Code Selection
+                </div>
+                <div class="card-body">
+                    <p class="text-muted mb-4">
+                        Select the appropriate ICD-10 diagnostic codes for the identified conditions. 
+                        You can select multiple codes if applicable.
+                    </p>
+                    
+                    <form id="icd-form">
+                        {% for diagnosis in case.diagnoses %}
+                        <div class="condition-group mb-4">
+                            <h5 class="condition-title">
+                                <i class="fas fa-heartbeat text-danger me-2"></i>
+                                {{ diagnosis.condition }}
+                                <span class="badge bg-secondary ms-2">{{ (diagnosis.confidence * 100)|round(1) }}% confidence</span>
+                            </h5>
+                            
+                            <div class="icd-codes-list">
+                                {% for icd in diagnosis.icd_codes %}
+                                <div class="icd-code-item" data-condition="{{ diagnosis.condition }}">
+                                    <div class="form-check">
+                                        <input 
+                                            class="form-check-input icd-checkbox" 
+                                            type="checkbox" 
+                                            value="{{ icd.code }}" 
+                                            id="icd-{{ loop.index }}-{{ loop.parent.loop.index }}"
+                                            data-code="{{ icd.code }}"
+                                            data-description="{{ icd.description }}"
+                                            data-condition="{{ diagnosis.condition }}"
+                                        >
+                                        <label class="form-check-label w-100" for="icd-{{ loop.index }}-{{ loop.parent.loop.index }}">
+                                            <div class="icd-code">{{ icd.code }}</div>
+                                            <div class="icd-description">{{ icd.description }}</div>
+                                        </label>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        {% endfor %}
+                        
+                        <div class="text-center mt-4">
+                            <button type="submit" id="confirm-icd-btn" class="btn btn-primary btn-lg" data-action="confirm-icd">
+                                <i class="fas fa-check me-2"></i>
+                                Confirm ICD Codes
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-lg-4">
+            <!-- Selection Summary -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <i class="fas fa-list-check me-2"></i>
+                    Selection Summary
+                </div>
+                <div class="card-body">
+                    <div id="selection-summary">
+                        <p class="text-muted">No codes selected yet</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- ICD Code Info -->
+            <div class="card">
+                <div class="card-header">
+                    <i class="fas fa-info-circle me-2"></i>
+                    About ICD-10 Codes
+                </div>
+                <div class="card-body">
+                    <p class="small text-muted">
+                        ICD-10 (International Classification of Diseases, 10th Revision) codes are 
+                        standardized diagnostic codes used worldwide for medical billing and 
+                        statistical purposes.
+                    </p>
+                    
+                    <h6>Code Structure:</h6>
+                    <ul class="small text-muted">
+                        <li><strong>I11.0</strong> - Hypertensive heart disease with heart failure</li>
+                        <li><strong>I50.0</strong> - Congestive heart failure</li>
+                        <li><strong>E11.9</strong> - Type 2 diabetes mellitus without complications</li>
+                    </ul>
+                    
+                    <div class="alert alert-info small mt-3">
+                        <i class="fas fa-lightbulb me-2"></i>
+                        <strong>Tip:</strong> Select all relevant codes to ensure comprehensive coverage 
+                        and accurate treatment protocol mapping.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_head %}
+<style>
+.icd-selection-container {
+    max-width: 1200px;
+    margin: 0 auto;
+}
+
+.condition-group {
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 20px;
+    background-color: #F7F9FB;
+}
+
+.condition-title {
+    color: var(--text-dark);
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    font-size: 18px;
+}
+
+.icd-codes-list {
+    display: grid;
+    gap: 12px;
+}
+
+.icd-code-item {
+    background: white;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 16px;
+    transition: all 0.3s ease;
+    cursor: pointer;
+}
+
+.icd-code-item:hover {
+    border-color: var(--primary-color);
+    background-color: rgba(151, 119, 192, 0.05);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+}
+
+.icd-code-item.selected {
+    border-color: var(--primary-color);
+    background-color: rgba(151, 119, 192, 0.1);
+    box-shadow: 0 0 0 2px rgba(151, 119, 192, 0.2);
+}
+
+.form-check {
+    margin: 0;
+}
+
+.form-check-input {
+    margin-top: 0.25rem;
+}
+
+.form-check-label {
+    cursor: pointer;
+    width: 100%;
+}
+
+.icd-code {
+    font-weight: 600;
+    color: var(--primary-color);
+    font-size: 16px;
+    font-family: 'Courier New', monospace;
+}
+
+.icd-description {
+    color: var(--text-light);
+    font-size: 14px;
+    margin-top: 4px;
+    line-height: 1.4;
+}
+
+#selection-summary {
+    min-height: 100px;
+}
+
+.selected-code-item {
+    background: rgba(151, 119, 192, 0.1);
+    border: 1px solid var(--primary-color);
+    border-radius: 6px;
+    padding: 8px 12px;
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.selected-code-item .code {
+    font-weight: 600;
+    color: var(--primary-color);
+    font-family: 'Courier New', monospace;
+}
+
+.selected-code-item .remove-btn {
+    background: none;
+    border: none;
+    color: var(--danger-color);
+    cursor: pointer;
+    padding: 2px 6px;
+    border-radius: 4px;
+    transition: background-color 0.3s ease;
+}
+
+.selected-code-item .remove-btn:hover {
+    background-color: rgba(220, 53, 69, 0.1);
+}
+
+/* Animation for selection */
+.icd-code-item {
+    animation: slideInUp 0.3s ease-out;
+}
+
+@keyframes slideInUp {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .condition-group {
+        padding: 16px;
+    }
+    
+    .condition-title {
+        font-size: 16px;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+    }
+    
+    .icd-code-item {
+        padding: 12px;
+    }
+}
+</style>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const checkboxes = document.querySelectorAll('.icd-checkbox');
+    const summaryDiv = document.getElementById('selection-summary');
+    const form = document.getElementById('icd-form');
+    
+    // Handle checkbox changes
+    checkboxes.forEach(checkbox => {
+        checkbox.addEventListener('change', updateSelectionSummary);
+    });
+    
+    // Handle form submission
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        
+        const selectedCodes = Array.from(document.querySelectorAll('.icd-checkbox:checked'));
+        
+        if (selectedCodes.length === 0) {
+            alert('Please select at least one ICD-10 code');
+            return;
+        }
+        
+        const confirmBtn = document.getElementById('confirm-icd-btn');
+        const originalText = confirmBtn.innerHTML;
+        confirmBtn.innerHTML = '<span class="loading-spinner"></span> Confirming...';
+        confirmBtn.disabled = true;
+        
+        try {
+            const icdCodes = selectedCodes.map(checkbox => ({
+                code: checkbox.dataset.code,
+                description: checkbox.dataset.description,
+                condition: checkbox.dataset.condition
+            }));
+            
+            const response = await fetch('/api/confirm-icd', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ icd_codes: icdCodes })
+            });
+            
+            const result = await response.json();
+            
+            if (result.success) {
+                // Show success message
+                const alertDiv = document.createElement('div');
+                alertDiv.className = 'alert alert-success alert-dismissible fade show';
+                alertDiv.innerHTML = `
+                    ICD codes confirmed successfully! Redirecting to treatment selection...
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                `;
+                document.querySelector('.main-content').insertBefore(alertDiv, document.querySelector('.main-content').firstChild);
+                
+                // Redirect after 2 seconds
+                setTimeout(() => {
+                    window.location.href = '/treatment-selection';
+                }, 2000);
+            } else {
+                alert(result.error || 'Failed to confirm ICD codes');
+            }
+        } catch (error) {
+            console.error('Error:', error);
+            alert('Network error occurred');
+        } finally {
+            confirmBtn.innerHTML = originalText;
+            confirmBtn.disabled = false;
+        }
+    });
+});
+
+function updateSelectionSummary() {
+    const selectedCodes = Array.from(document.querySelectorAll('.icd-checkbox:checked'));
+    const summaryDiv = document.getElementById('selection-summary');
+    
+    if (selectedCodes.length === 0) {
+        summaryDiv.innerHTML = '<p class="text-muted">No codes selected yet</p>';
+        return;
+    }
+    
+    let summaryHTML = `<h6>Selected Codes (${selectedCodes.length}):</h6>`;
+    
+    selectedCodes.forEach(checkbox => {
+        const code = checkbox.dataset.code;
+        const description = checkbox.dataset.description;
+        const condition = checkbox.dataset.condition;
+        
+        summaryHTML += `
+            <div class="selected-code-item">
+                <div>
+                    <div class="code">${code}</div>
+                    <div class="small text-muted">${description}</div>
+                    <div class="small text-primary">${condition}</div>
+                </div>
+                <button class="remove-btn" onclick="removeCode('${code}')">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+        `;
+    });
+    
+    summaryDiv.innerHTML = summaryHTML;
+}
+
+function removeCode(code) {
+    const checkbox = document.querySelector(`input[data-code="${code}"]`);
+    if (checkbox) {
+        checkbox.checked = false;
+        checkbox.dispatchEvent(new Event('change'));
+    }
+}
+
+// Add click handlers to ICD code items
+document.addEventListener('DOMContentLoaded', () => {
+    const icdItems = document.querySelectorAll('.icd-code-item');
+    
+    icdItems.forEach(item => {
+        item.addEventListener('click', (e) => {
+            // Don't trigger if clicking the checkbox directly
+            if (e.target.type === 'checkbox') return;
+            
+            const checkbox = item.querySelector('.icd-checkbox');
+            checkbox.checked = !checkbox.checked;
+            checkbox.dispatchEvent(new Event('change'));
+        });
+    });
+});
+</script>
+{% endblock %}
